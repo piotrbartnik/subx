@@ -7,7 +7,10 @@ const adjustSubtitles = (fileName, customSubtitleName) => {
     if (err) {
       return console.log(err);
     }
-    const result = data.replace(/(\d{2})[\s.]?(\d{3})/g, "$1,$2");
+    const result = data
+      .replace(/(\d{2})[\s.]?(\d{3})/g, "$1,$2")
+      .replace(/: /g, ":")
+      .replace(/->/g, "-->");
 
     if (!customSubtitleName) {
       fs.writeFile(
