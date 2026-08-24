@@ -12,6 +12,7 @@
   "dependencies": {
     "@types/jest": "^27.4.1",
     "@vitalets/google-translate-api": "^9.2.1",
+    "bing-translate-api": "^4.2.1",
     "cfonts": "^2.10.1",
     "chalk": "^4.0.1",
     "commander": "^9.2.0",
