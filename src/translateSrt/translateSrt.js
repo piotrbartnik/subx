@@ -6,12 +6,12 @@ const { execCommand, extractFileNames } = require("../utils");
 const translateFile = (
   fileName,
   inputLanguage = "eng",
-  outputLanguage = "pol"
+  outputLanguage = "pol",
 ) => {
   console.log(
     chalk.magentaBright(
-      `Translating ${fileName} from ${inputLanguage} to ${outputLanguage}`
-    )
+      `Translating ${fileName} from ${inputLanguage} to ${outputLanguage}`,
+    ),
   );
 
   const translatedFilename = fileName.replace(".srt", `.${outputLanguage}.srt`);
@@ -44,13 +44,13 @@ const translateFile = (
       fs.rename(originalPathTranslated, originalNewPathTranslated, (err) => {
         if (err) {
           console.error(
-            chalk.red(`Failed to move original file: ${err.message}`)
+            chalk.red(`Failed to move original file: ${err.message}`),
           );
         } else {
           console.log(chalk.blueBright(`Moved original ${fileName} to /done`));
         }
       });
-    }
+    },
   );
 };
 
@@ -59,7 +59,7 @@ const translateAllFiles = (inputLanguage, outputLanguage) =>
     const allSrtSubtitleFiles = extractFileNames(stdout, undefined, ".srt");
 
     allSrtSubtitleFiles.forEach((file) =>
-      translateFile(file, inputLanguage, outputLanguage)
+      translateFile(file, inputLanguage, outputLanguage),
     );
   });
 
