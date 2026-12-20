@@ -1,13 +1,11 @@
 const fs = require("fs");
 const path = require("path");
 const chalk = require("chalk");
-const { translate } = require("@vitalets/google-translate-api");
+const { translate } = require("bing-translate-api");
 
-// Helper: Sleep function
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Larger chunk size reduces the total number of requests per file
-const splitSrtIntoChunks = (srtContent, maxChunkSize = 4200) => {
+const splitSrtIntoChunks = (srtContent, maxChunkSize = 900) => {
   const blocks = srtContent.split(/\r?\n\r?\n/);
   const chunks = [];
   let currentChunk = "";
@@ -30,7 +28,6 @@ const splitSrtIntoChunks = (srtContent, maxChunkSize = 4200) => {
   return chunks;
 };
 
-// Translate individual chunk with retry logic
 const translateChunkWithRetry = async (
   chunk,
   inputLang,
@@ -39,15 +36,16 @@ const translateChunkWithRetry = async (
 ) => {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
-      const res = await translate(chunk, { from: inputLang, to: outputLang });
-      return res.text;
+      const res = await translate(chunk, inputLang, outputLang);
+      if (res && res.translation) {
+        return res.translation;
+      }
+      throw new Error("Empty response from Bing Translate API");
     } catch (err) {
-      if (err.status === 429 || err.message.includes("Too Many Requests")) {
-        const waitTime = attempt * 5000; // Wait 5s, 10s, 15s on 429 errors
-        console.log(
-          chalk.yellow(
-            `Rate limited (429). Retrying chunk in ${waitTime / 1000}s (Attempt ${attempt}/${retries})...`,
-          ),
+      if (attempt < retries) {
+        const waitTime = attempt * 2000;
+        process.stdout.write(
+          `\n${chalk.yellow(`Warning: ${err.message}. Retrying in ${waitTime / 1000}s...`)}\n`,
         );
         await sleep(waitTime);
       } else {
@@ -55,17 +53,18 @@ const translateChunkWithRetry = async (
       }
     }
   }
-  throw new Error("Exceeded maximum retries due to rate limiting.");
 };
 
 const translateFile = async (
   fileName,
+  fileIndex,
+  totalFiles,
   inputLanguage = "en",
   outputLanguage = "pl",
 ) => {
   console.log(
     chalk.magentaBright(
-      `Translating ${fileName} from ${inputLanguage} to ${outputLanguage}...`,
+      `\n[File ${fileIndex}/${totalFiles}] Translating ${fileName} (${inputLanguage} -> ${outputLanguage})`,
     ),
   );
 
@@ -77,53 +76,36 @@ const translateFile = async (
     return;
   }
 
-  try {
-    const srtContent = fs.readFileSync(filePath, "utf8");
-    const chunks = splitSrtIntoChunks(srtContent);
+  const srtContent = fs.readFileSync(filePath, "utf8");
+  const chunks = splitSrtIntoChunks(srtContent, 900);
+  const translatedChunks = [];
 
-    console.log(chalk.yellow(`Split file into ${chunks.length} chunks.`));
-
-    const translatedChunks = [];
-
-    for (let i = 0; i < chunks.length; i++) {
-      console.log(chalk.gray(`Translating chunk ${i + 1}/${chunks.length}...`));
-
-      const translatedText = await translateChunkWithRetry(
-        chunks[i],
-        inputLanguage,
-        outputLanguage,
-      );
-
-      translatedChunks.push(translatedText);
-
-      // Random delay between 2.5s - 4s between requests
-      const delay = Math.floor(Math.random() * 1500) + 2500;
-      await sleep(delay);
-    }
-
-    const fullTranslatedText = translatedChunks.join("\n\n");
-
-    const baseName = path.basename(fileName, ".srt");
-    const translatedFilename = `${baseName}.${outputLanguage}.srt`;
-
-    const doneDir = path.join(cwd, "done");
-    if (!fs.existsSync(doneDir)) {
-      fs.mkdirSync(doneDir, { recursive: true });
-    }
-
-    fs.writeFileSync(
-      path.join(doneDir, translatedFilename),
-      fullTranslatedText,
-    );
-    console.log(
-      chalk.greenBright(`Saved full file to /done/${translatedFilename}`),
+  for (let i = 0; i < chunks.length; i++) {
+    process.stdout.write(
+      `\r\x1b[K${chalk.gray(`  └─ Chunk ${i + 1}/${chunks.length}...`)}`,
     );
 
-    fs.renameSync(filePath, path.join(doneDir, fileName));
-    console.log(chalk.blueBright(`Moved original ${fileName} to /done\n`));
-  } catch (err) {
-    console.error(chalk.red(`Failed to translate ${fileName}: ${err.message}`));
+    const translatedText = await translateChunkWithRetry(
+      chunks[i],
+      inputLanguage,
+      outputLanguage,
+    );
+
+    translatedChunks.push(translatedText);
+    await sleep(600);
   }
+
+  // Clear inline chunk progress line
+  process.stdout.write(`\r\x1b[K`);
+
+  const fullTranslatedText = translatedChunks.join("\n\n");
+  const baseName = path.basename(fileName, ".srt");
+  const translatedFilename = `${baseName}.pol.srt`;
+  const translatedFilePath = path.join(cwd, translatedFilename);
+
+  // Write translated output directly in current directory
+  fs.writeFileSync(translatedFilePath, fullTranslatedText);
+  console.log(chalk.greenBright(`  ✔ Created ${translatedFilename}`));
 };
 
 const translateAllFiles = async (
@@ -132,15 +114,44 @@ const translateAllFiles = async (
 ) => {
   const cwd = process.cwd();
   const files = fs.readdirSync(cwd);
+
   const srtFiles = files.filter(
-    (f) => f.endsWith(".srt") && !f.includes(`.${outputLanguage}.`),
+    (f) => f.endsWith(".srt") && !f.endsWith(".pol.srt"),
   );
 
-  for (const file of srtFiles) {
-    await translateFile(file, inputLanguage, outputLanguage);
-    // Pause between entire files
-    await sleep(3000);
+  const totalFiles = srtFiles.length;
+
+  if (totalFiles === 0) {
+    console.log(chalk.yellow("No untranslated .srt files found in directory."));
+    return;
   }
+
+  console.log(chalk.cyan(`Found ${totalFiles} .srt file(s) to translate.`));
+
+  for (let index = 0; index < totalFiles; index++) {
+    const file = srtFiles[index];
+    try {
+      await translateFile(
+        file,
+        index + 1,
+        totalFiles,
+        inputLanguage,
+        outputLanguage,
+      );
+    } catch (err) {
+      process.stdout.write(`\r\x1b[K`);
+      console.error(
+        chalk.red(`  ✖ Failed to translate ${file}: ${err.message}`),
+      );
+      // Stops execution if a file fails completely
+      throw err;
+    }
+    await sleep(1500);
+  }
+
+  console.log(
+    chalk.bold.green(`\nFinished processing all ${totalFiles} file(s)!`),
+  );
 };
 
 module.exports = { translateAllFiles };
