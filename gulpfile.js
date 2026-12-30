@@ -1,15 +1,15 @@
 const gulp = require("gulp");
-const uglify = require("gulp-uglify");
 
-gulp.task("minify", function () {
+gulp.task("copySource", function () {
   return gulp
-    .src(["./**/*.js", "!./node_modules/**/*.js"])
-    .pipe(uglify({ mangle: true }))
+    .src(["./bin/**/*.js", "./src/**/*.js", "!./src/__tests__/**/*.js"], {
+      base: ".",
+    })
     .pipe(gulp.dest("dist"));
 });
 
 gulp.task("copyPackageJson", function () {
-  return gulp.src(["./package.json"]).pipe(gulp.dest("./dist/"));
+  return gulp.src(["./package.json", "./README.md"]).pipe(gulp.dest("./dist/"));
 });
 
-gulp.task("build", gulp.series("minify", "copyPackageJson"));
+gulp.task("build", gulp.series("copySource", "copyPackageJson"));

@@ -1,23 +1,22 @@
 {
   "name": "subx",
   "version": "1.0.0",
-  "description": "Extract and adjust subtitles for movie",
+  "description": "Extract, translate, rename, and adjust subtitles for movies",
   "main": "bin/index.js",
   "scripts": {
     "test": "jest",
+    "lint": "eslint bin src",
     "build": "gulp build"
   },
   "author": "Piotr Bartnik",
   "license": "MIT",
   "dependencies": {
-    "@types/jest": "^27.4.1",
     "@vitalets/google-translate-api": "^9.2.1",
     "bing-translate-api": "^4.3.1",
     "cfonts": "^2.10.1",
     "chalk": "^4.0.1",
     "commander": "^9.2.0",
-    "inquirer": "^8.2.4",
-    "jest": "^27.5.1"
+    "inquirer": "^8.2.4"
   },
   "bin": {
     "subx": "./bin/index.js"
@@ -25,9 +24,21 @@
   "devDependencies": {
     "@commitlint/cli": "^16.2.3",
     "@commitlint/config-conventional": "^16.2.1",
+    "@types/jest": "^27.4.1",
     "eslint": "^8.14.0",
     "gulp": "^4.0.2",
     "gulp-uglify": "^3.0.2",
-    "husky": "^7.0.4"
+    "husky": "^7.0.4",
+    "jest": "^27.5.1"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/dist/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/dist/"
+    ]
   }
 }
