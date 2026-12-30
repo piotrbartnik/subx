@@ -178,6 +178,7 @@ const runPipeline = async (options = {}) => {
       force: options.force,
       delayMs: options.delayMs,
       interFileDelayMs: options.interFileDelayMs,
+      retries: options.retries,
       apiKey: options.apiKey,
       model: options.model,
       baseUrl: options.baseUrl,
@@ -190,27 +191,11 @@ const runPipeline = async (options = {}) => {
     translateSummary.skipped.length > 0;
 
   if (hasTranslatedOutput) {
-    let shouldReplace = Boolean(options.replace);
-
-    if (!nonInteractive && !shouldReplace) {
-      const { replaceOriginals } = await inquirer.prompt([
-        {
-          type: "confirm",
-          name: "replaceOriginals",
-          message: `Replace original .srt files with the translated .${targetSuffix}.srt files (removing the .${targetSuffix}.srt suffix)?`,
-          default: true,
-        },
-      ]);
-      shouldReplace = replaceOriginals;
-    }
-
-    if (shouldReplace) {
-      const adjustSummary = await adjustAllSubtitles(undefined, {
-        dir,
-        lang: targetSuffix,
-      });
-      replacedCount = adjustSummary.adjusted.length;
-    }
+    const adjustSummary = await adjustAllSubtitles(undefined, {
+      dir,
+      lang: targetSuffix,
+    });
+    replacedCount = adjustSummary.adjusted.length;
   }
 
   return {

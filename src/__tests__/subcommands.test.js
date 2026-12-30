@@ -109,7 +109,7 @@ describe("subcommands", () => {
   });
 
   describe("runPipeline", () => {
-    it("translates and replaces original .srt when replace is enabled", async () => {
+    it("automatically translates, adjusts, and replaces the original .srt", async () => {
       const srtPath = path.join(tmpDir, "ep01.srt");
       fs.writeFileSync(srtPath, SAMPLE_SRT, "utf8");
 
@@ -131,8 +131,8 @@ describe("subcommands", () => {
         providerInstance: mockProvider,
         delayMs: 0,
         interFileDelayMs: 0,
+        retries: 1,
         nonInteractive: true,
-        replace: true,
       });
 
       expect(result.translated).toBe(1);
@@ -144,7 +144,7 @@ describe("subcommands", () => {
       expect(finalContent).toContain("Linia druga");
     });
 
-    it("automatically skips extraction when matching .srt files already exist", async () => {
+    it("automatically skips extraction when matching .srt files already exist and adjusts any target language", async () => {
       fs.writeFileSync(path.join(tmpDir, "ep01.mkv"), "not a real mkv");
       fs.writeFileSync(path.join(tmpDir, "ep01.srt"), SAMPLE_SRT, "utf8");
 
@@ -153,6 +153,48 @@ describe("subcommands", () => {
         defaultChunkSize: 900,
         defaultDelayMs: 0,
         async translate(text) {
+          return text
+            .replace("Line one", "Zeile eins")
+            .replace("Line two", "Zeile zwei");
+        },
+      };
+
+      const result = await runPipeline({
+        dir: tmpDir,
+        inputLanguage: "en",
+        outputLanguage: "de",
+        providerInstance: mockProvider,
+        delayMs: 0,
+        interFileDelayMs: 0,
+        retries: 1,
+        nonInteractive: true,
+      });
+
+      expect(result.extracted).toBe(0);
+      expect(result.translated).toBe(1);
+      expect(result.replaced).toBe(1);
+      expect(fs.existsSync(path.join(tmpDir, "ep01.de.srt"))).toBe(false);
+      expect(fs.readFileSync(path.join(tmpDir, "ep01.srt"), "utf8")).toContain(
+        "Zeile eins"
+      );
+    });
+
+    it("leaves failed source .srt files intact while promoting successful translations", async () => {
+      fs.writeFileSync(path.join(tmpDir, "ep01.srt"), SAMPLE_SRT, "utf8");
+      fs.writeFileSync(
+        path.join(tmpDir, "ep02.srt"),
+        SAMPLE_SRT.replace("Line one", "Fail me"),
+        "utf8"
+      );
+
+      const mockProvider = {
+        name: "mock",
+        defaultChunkSize: 900,
+        defaultDelayMs: 0,
+        async translate(text) {
+          if (text.includes("Fail me")) {
+            throw new Error("Simulated provider failure");
+          }
           return text
             .replace("Line one", "Linia 1")
             .replace("Line two", "Linia 2");
@@ -166,16 +208,20 @@ describe("subcommands", () => {
         providerInstance: mockProvider,
         delayMs: 0,
         interFileDelayMs: 0,
+        retries: 1,
         nonInteractive: true,
       });
 
-      expect(result.extracted).toBe(0);
       expect(result.translated).toBe(1);
-      // Original .srt was not overwritten by mkvextract
-      expect(fs.readFileSync(path.join(tmpDir, "ep01.srt"), "utf8")).toBe(
-        SAMPLE_SRT
+      expect(result.failed).toBe(1);
+      expect(result.replaced).toBe(1);
+      expect(fs.existsSync(path.join(tmpDir, "ep01.pl.srt"))).toBe(false);
+      expect(fs.readFileSync(path.join(tmpDir, "ep01.srt"), "utf8")).toContain(
+        "Linia 1"
       );
-      expect(fs.existsSync(path.join(tmpDir, "ep01.pl.srt"))).toBe(true);
+      expect(fs.readFileSync(path.join(tmpDir, "ep02.srt"), "utf8")).toContain(
+        "Fail me"
+      );
     });
   });
 });

@@ -22,7 +22,7 @@ const runPipelineCli = async () => {
     .option("--force", "Overwrite existing translated .srt files", false)
     .option(
       "--replace",
-      "Replace original .srt files with translated ones without prompting",
+      "Deprecated: translated subtitles are now adjusted automatically",
       false
     )
     .option("-y, --non-interactive", "Run without interactive prompts", false)

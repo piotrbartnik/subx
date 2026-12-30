@@ -28,13 +28,15 @@ After global installation, you can run `subx` in any movie directory.
 ## Commands
 
 ### Interactive End-to-End Pipeline
-Inspect tracks, extract subtitles, convert VobSub if needed, translate, and confirm whether to replace the original `.srt` files in one step:
+Inspect tracks, extract subtitles, convert VobSub if needed, translate, repair timestamps, and automatically replace original `.srt` files with translated subtitles:
 
 ```bash
 subx run
-# Or non-interactively (replacing original .srt files with translations):
-subx run -t 2 -i en -o pl -p bing -y --replace
+# Or non-interactively:
+subx run -t 2 -i en -o pl -p bing -y
 ```
+
+After translation, `adjust-subtitles` runs automatically to repair timestamps and replace the original `.srt` files with the translated ones (failed translations leave their source files intact).
 
 ### Check Prerequisites
 

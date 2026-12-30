@@ -23,9 +23,13 @@ program
   .description(
     "Extract, translate, rename, and adjust SRT subtitle files for movies"
   )
-  .command("run", "Interactive end-to-end pipeline (extract -> convert -> translate)", {
-    executableFile: resolve(__dirname, "../src/runPipeline/index.js"),
-  })
+  .command(
+    "run",
+    "Interactive end-to-end pipeline (extract -> convert -> translate -> adjust)",
+    {
+      executableFile: resolve(__dirname, "../src/runPipeline/index.js"),
+    }
+  )
   .command("prerequisites", "Check if needed external software is installed", {
     executableFile: resolve(__dirname, "../src/prerequisites/index.js"),
   })
