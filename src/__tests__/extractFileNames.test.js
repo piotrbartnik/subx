@@ -20,7 +20,7 @@ describe("extractFileNames", () => {
   it("calls callback with each file and track of subtitles", async () => {
     const testFn = jest.fn();
 
-    const movieFiles = extractFileNames(files, "2", "mkv", testFn);
+    extractFileNames(files, "2", "mkv", testFn);
 
     expect(testFn).toHaveBeenCalledTimes(2);
     expect(testFn).toHaveBeenLastCalledWith('"movie2.mkv"', "2");

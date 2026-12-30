@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for file in *.srt; do
-  read -r line
+# Use a shell glob and sort for natural numeric order
+while IFS= read -r file && IFS= read -r line <&3; do
   mv -v "${file}" "${line}"
-done <fileNames.txt
+done < <(ls -v *.srt) 3<fileNames.txt
